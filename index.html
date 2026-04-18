@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SmartBiz Pro SaaS</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Poppins,sans-serif}
+body{background:#0f172a;color:#fff}
+.hidden{display:none}
+header{display:flex;justify-content:space-between;padding:15px 25px;background:#020617}
+header h1{color:#38bdf8}
+button{padding:10px;border:none;border-radius:10px;background:#38bdf8;cursor:pointer}
+input{padding:10px;margin:5px;border:none;border-radius:10px}
+.container{padding:20px}
+.card{background:#020617;padding:20px;border-radius:15px;margin:10px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:15px}
+</style>
+</head>
+
+<body>
+
+<!-- LOGIN -->
+<div id="loginPage" class="container">
+<h2>Login / Signup</h2>
+<input id="user" placeholder="Username">
+<input id="pass" placeholder="Password" type="password">
+<button onclick="login()">Enter</button>
+</div>
+
+<!-- DASHBOARD -->
+<div id="app" class="hidden">
+<header>
+<h1>SmartBiz</h1>
+<button onclick="logout()">Logout</button>
+</header>
+
+<div class="container">
+<h2>Dashboard</h2>
+<div class="grid">
+<div class="card"><h3>GST</h3><button onclick="show('gst')">Open</button></div>
+<div class="card"><h3>Invoice</h3><button onclick="show('invoice')">Open</button></div>
+<div class="card"><h3>Profit</h3><button onclick="show('profit')">Open</button></div>
+<div class="card"><h3>Expenses</h3><button onclick="show('expense')">Open</button></div>
+</div>
+</div>
+
+<!-- TOOLS -->
+<div class="container">
+
+<div id="gst" class="hidden card">
+<h3>GST</h3>
+<input id="amount" placeholder="Amount" type="number">
+<input id="gstRate" placeholder="GST %" type="number">
+<button onclick="calcGST()">Calculate</button>
+<p id="gstResult"></p>
+</div>
+
+<div id="profit" class="hidden card">
+<h3>Profit</h3>
+<input id="cost" placeholder="Cost">
+<input id="sell" placeholder="Sell">
+<button onclick="calcProfit()">Calculate</button>
+<p id="profitResult"></p>
+</div>
+
+<div id="expense" class="hidden card">
+<h3>Expenses</h3>
+<input id="expName" placeholder="Name">
+<input id="expAmount" placeholder="Amount">
+<button onclick="addExpense()">Add</button>
+<ul id="list"></ul>
+<p id="total"></p>
+</div>
+
+<div id="invoice" class="hidden card">
+<h3>Invoice</h3>
+<input id="client" placeholder="Client">
+<input id="item" placeholder="Item">
+<input id="price" placeholder="Price">
+<button onclick="generateInvoice()">Generate</button>
+<button onclick="downloadPDF()">PDF</button>
+<ul id="savedInvoices"></ul>
+<pre id="invoiceOutput"></pre>
+</div>
+
+</div>
+</div>
+
+<script>
+// LOGIN SYSTEM
+function login(){
+localStorage.setItem('user',user.value)
+loginPage.classList.add('hidden')
+app.classList.remove('hidden')
+}
+function logout(){
+localStorage.removeItem('user')
+location.reload()
+}
+if(localStorage.getItem('user')){
+loginPage.classList.add('hidden')
+app.classList.remove('hidden')
+}
+
+// NAV
+function show(id){
+document.querySelectorAll('.card').forEach(x=>x.classList.add('hidden'))
+document.getElementById(id).classList.remove('hidden')
+}
+
+// GST
+function calcGST(){
+let a=+amount.value,g=+gstRate.value
+let gst=(a*g)/100,total=a+gst
+gstResult.innerText=`GST ₹${gst} | Total ₹${total}`
+}
+
+// PROFIT
+function calcProfit(){
+profitResult.innerText=`Profit ₹${sell.value-cost.value}`
+}
+
+// EXPENSES SAVE
+let expenses=JSON.parse(localStorage.getItem('exp')||"[]")
+function addExpense(){
+expenses.push({name:expName.value,amt:+expAmount.value})
+localStorage.setItem('exp',JSON.stringify(expenses))
+renderExp()
+}
+function renderExp(){
+list.innerHTML=""
+let t=0
+expenses.forEach(e=>{
+let li=document.createElement('li')
+li.innerText=`${e.name}: ₹${e.amt}`
+list.appendChild(li)
+t+=e.amt
+})
+total.innerText=`Total ₹${t}`
+}
+renderExp()
+
+// INVOICE SAVE + PDF
+let invoices=JSON.parse(localStorage.getItem('inv')||"[]")
+function generateInvoice(){
+let inv={c:client.value,i:item.value,p:price.value}
+invoices.push(inv)
+localStorage.setItem('inv',JSON.stringify(invoices))
+invoiceOutput.innerText=`Client: ${inv.c}\nItem: ${inv.i}\nPrice: ₹${inv.p}`
+renderInv()
+}
+function renderInv(){
+savedInvoices.innerHTML=""
+invoices.forEach(x=>{
+let li=document.createElement('li')
+li.innerText=`${x.c} - ₹${x.p}`
+savedInvoices.appendChild(li)
+})
+}
+renderInv()
+
+function downloadPDF(){
+const { jsPDF } = window.jspdf;
+const doc=new jsPDF();
+doc.text(invoiceOutput.innerText,10,10);
+doc.save("invoice.pdf");
+}
+</script>
+
+</body>
+</html>
